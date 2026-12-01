@@ -7,6 +7,7 @@ export interface FlushRecord {
   errorCode?: string;
   timestampSec: number;
   count: number;
+  version?: string;
 }
 
 export interface FlushPayload {
@@ -40,6 +41,7 @@ export function buildPayload(evaluations: Map<string, DrainedBucket[]>, metadata
         count,
         // omit errorCode when empty, matching the Java/Go providers
         ...(key.errorCode ? { errorCode: key.errorCode } : {}),
+        ...(key.version ? { version: key.version } : {}),
       })),
     ],
     [],

@@ -44,8 +44,5 @@ export function normalizeEvaluation(
 
 function readVersion(details: EvaluationDetails<FlagValue>): string | null {
   const version = details.flagMetadata?.version;
-  if (version == null) {
-    return null;
-  }
-  return String(version);
+  return typeof version === 'string' && version.trim() !== '' ? version : null;
 }
