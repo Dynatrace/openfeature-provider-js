@@ -5,7 +5,7 @@ import type { DrainedBucket } from './aggregator';
 function bucket(overrides: Partial<DrainedBucket['key']> & { count?: number } = {}): DrainedBucket {
   const { count = 1, ...key } = overrides;
   return {
-    key: { variant: 'on', reason: 'STATIC', errorCode: '', timestampSec: 1_700_000_000, ...key },
+    key: { variant: 'on', reason: 'STATIC', errorCode: '', timestampSec: 1_700_000_000, version: null, ...key },
     count,
   };
 }
@@ -57,6 +57,19 @@ describe('buildPayload', () => {
 
     expect(rows.find((r) => r.flagKey === 'ok')).not.toHaveProperty('errorCode');
     expect(rows.find((r) => r.flagKey === 'bad')?.errorCode).toBe('flag_not_found');
+  });
+
+  it('includes version on rows that carry one and omits it otherwise', () => {
+    const evaluations = new Map<string, DrainedBucket[]>([
+      ['versioned', [bucket({ version: '1741780800' })]],
+      ['unversioned', [bucket({ version: null })]],
+    ]);
+
+    const payload = buildPayload(evaluations, { ...META, version: '1741780900' });
+
+    expect(payload.version).toBe('1741780900');
+    expect(payload.evaluations.find((r) => r.flagKey === 'versioned')?.version).toBe('1741780800');
+    expect(payload.evaluations.find((r) => r.flagKey === 'unversioned')).not.toHaveProperty('version');
   });
 
   it('includes configVersion mirroring version when includeConfigVersion is true', () => {

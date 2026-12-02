@@ -456,7 +456,7 @@ describe('DynatraceProvider', () => {
         value: true,
         reason: 'STATIC',
         variant: 'on',
-        flagMetadata: { version: '1741780800' },
+        flagMetadata: { version: '1741780700' },
       } as any,
     );
 
@@ -466,8 +466,10 @@ describe('DynatraceProvider', () => {
     expect(metricsCalls.length).toBeGreaterThan(0);
     const body = JSON.parse(String(metricsCalls[0][1]?.body));
     expect(body.sdkType).toBe('server');
+    expect(body.version).toBe('1741780800');
+    // flag version differs from the set version and is still counted
     expect(body.evaluations).toEqual(
-      expect.arrayContaining([expect.objectContaining({ flagKey: 'my-bool', count: 1 })]),
+      expect.arrayContaining([expect.objectContaining({ flagKey: 'my-bool', count: 1, version: '1741780700' })]),
     );
   });
 

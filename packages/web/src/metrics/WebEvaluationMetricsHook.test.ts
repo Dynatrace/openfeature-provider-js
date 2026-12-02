@@ -209,6 +209,19 @@ describe('WebEvaluationMetricsHook', () => {
       expect(flags).toContain('flag-b');
     });
 
+    it('creates separate entries per flag version, each carrying its version', () => {
+      const hook = makeHook();
+      hook.setConfigVersion('1741780900');
+      fireFinally(hook, makeDetails({ flagKey: 'flag-a', flagMetadata: { version: '1741780800' } }));
+      fireFinally(hook, makeDetails({ flagKey: 'flag-a', flagMetadata: {} }));
+      hook.flush();
+
+      const payload = lastFetchBody();
+      expect(payload.version).toBe('1741780900');
+      expect(payload.evaluations.map((e) => e.version)).toEqual(expect.arrayContaining(['1741780800', undefined]));
+      expect(payload.evaluations).toHaveLength(2);
+    });
+
     it('sends nothing when no evaluations have been recorded', () => {
       const hook = makeHook();
       hook.flush();

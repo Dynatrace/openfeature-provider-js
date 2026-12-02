@@ -3,14 +3,16 @@ export interface EvaluationMetricKey {
   reason: string;
   errorCode: string;
   timestampSec: number;
+  /** The flag's own version from evaluation metadata; null when absent. */
+  version: string | null;
 }
 
 function bucketKey(key: EvaluationMetricKey): string {
-  return `${key.variant}|${key.reason}|${key.errorCode}|${key.timestampSec}`;
+  return `${key.variant}|${key.reason}|${key.errorCode}|${key.timestampSec}|${key.version ?? ''}`;
 }
 
 export interface MetricsAggregatorOptions {
-  /** When true, drops evaluations until a config version is set and when evaluation version mismatches. */
+  /** When true, drops evaluations until a config version is set. */
   gateOnVersion?: boolean;
   /** Hard cap on distinct flag keys; new flags are dropped once reached. */
   maxDistinctFlags?: number;
@@ -47,13 +49,8 @@ export class MetricsAggregator {
     timestampSec: number,
     evaluationVersion: string | null = null,
   ): void {
-    if (this._gateOnVersion) {
-      if (!this._version) {
-        return;
-      }
-      if (evaluationVersion != null && evaluationVersion !== this._version) {
-        return;
-      }
+    if (this._gateOnVersion && !this._version) {
+      return;
     }
 
     if (
@@ -64,7 +61,7 @@ export class MetricsAggregator {
       return;
     }
 
-    const metricKey: EvaluationMetricKey = { variant, reason, errorCode, timestampSec };
+    const metricKey: EvaluationMetricKey = { variant, reason, errorCode, timestampSec, version: evaluationVersion };
     const innerKey = bucketKey(metricKey);
 
     let flagEntry = this._evaluations.get(flagKey);
