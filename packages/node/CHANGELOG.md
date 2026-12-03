@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.2.0](https://github.com/Dynatrace/openfeature-provider-js/compare/openfeature-provider-node-v0.1.0-alpha...openfeature-provider-node-v0.2.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* update flagd-core to the latest major ([#47](https://github.com/Dynatrace/openfeature-provider-js/issues/47))
+
+### ✨ New Features
+
+* add SSE change notifications to the node provider ([#37](https://github.com/Dynatrace/openfeature-provider-js/issues/37)) ([d86af5a](https://github.com/Dynatrace/openfeature-provider-js/commit/d86af5abf9deac1ab6e67779836855f4dc8deff1))
+* base provider state on CDN fetches only, not SSE connection state ([#46](https://github.com/Dynatrace/openfeature-provider-js/issues/46)) ([1dbb9ec](https://github.com/Dynatrace/openfeature-provider-js/commit/1dbb9ec73dc8e626672cd1f6774d7149c93f402b))
+* read provider config from environment variables (ref: AI-1638) ([#60](https://github.com/Dynatrace/openfeature-provider-js/issues/60)) ([7a5bd21](https://github.com/Dynatrace/openfeature-provider-js/commit/7a5bd21be35f8023020b0731973d4a53c36c09c8))
+* send per-evaluation flag version in metrics ([#66](https://github.com/Dynatrace/openfeature-provider-js/issues/66)) ([ebbb4a2](https://github.com/Dynatrace/openfeature-provider-js/commit/ebbb4a2e9dc64b7ce8529d68423d20f56bee42f0))
+* update flagd-core to the latest major ([#47](https://github.com/Dynatrace/openfeature-provider-js/issues/47)) ([55a9232](https://github.com/Dynatrace/openfeature-provider-js/commit/55a9232d3335895c0c888a2bc0350a6a8296f8f5))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** Bump the minor-and-patch group with 11 updates ([#56](https://github.com/Dynatrace/openfeature-provider-js/issues/56)) ([00f3040](https://github.com/Dynatrace/openfeature-provider-js/commit/00f30400e5877313a45496ec48dcea83c7beaf6d))
+* e2e background steps adjustments ([#65](https://github.com/Dynatrace/openfeature-provider-js/issues/65)) ([2002a8f](https://github.com/Dynatrace/openfeature-provider-js/commit/2002a8f21b3ee58165b810d00b4a5e3d89c947a8))
+* expose ./package.json in package exports ([#40](https://github.com/Dynatrace/openfeature-provider-js/issues/40)) ([afae7b9](https://github.com/Dynatrace/openfeature-provider-js/commit/afae7b923ebb8523e7089b6c231fc087cc8a5435))
+
+
+### 🧹 Chore
+
+* drop alpha prerelease; release-as next minor ([#72](https://github.com/Dynatrace/openfeature-provider-js/issues/72)) ([1671ed2](https://github.com/Dynatrace/openfeature-provider-js/commit/1671ed2cec4723313aa98822c055c86f95dec05b))
+
 ## [0.1.0-alpha](https://github.com/Dynatrace/openfeature-provider-js/compare/openfeature-provider-node-v0.0.1-alpha...openfeature-provider-node-v0.1.0-alpha) (2026-09-25)
 
 
