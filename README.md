@@ -2,8 +2,6 @@
 
 Monorepo for the official [Dynatrace](https://dynatrace.com) [OpenFeature](https://openfeature.dev) providers for JavaScript.
 
-> **Status:** Early alpha — not yet ready for production use.
-
 ## Packages
 
 | Package                                                   | Description                        |

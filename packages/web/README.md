@@ -4,8 +4,6 @@ The official [Dynatrace](https://dynatrace.com) [OpenFeature](https://openfeatur
 
 The provider evaluates flags remotely: it fetches all flag values for the current evaluation context in a single bulk request, then serves evaluations from that cache and refetches when the context changes.
 
-> **Status:** Early alpha — not yet ready for production use.
-
 ## Installation
 
 ```bash
