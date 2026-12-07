@@ -4,7 +4,7 @@ import { buildPayload, type FlushPayload } from '../../../shared/src/metrics/pay
 
 const DEFAULT_FLUSH_INTERVAL_MS = 30_000;
 const MIN_FLUSH_INTERVAL_MS = 1_000;
-const DEFAULT_MAX_CAPACITY = 5_000;
+const DEFAULT_MAX_CAPACITY = 1_000;
 
 const MAX_RETRY_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 1_000;
@@ -44,9 +44,8 @@ export class WebEvaluationMetricsHook {
     this._sdkVersion = options.sdkVersion;
     this._providerName = options.providerName;
 
-    // web delivers best-effort metrics; unlike the server providers it does not
-    // gate on config version (CDN config isn't versioned on the browser path)
-    this._aggregator = new MetricsAggregator({ gateOnVersion: false });
+    // hard cap drops new flag keys at twice the soft cap, matching the server providers
+    this._aggregator = new MetricsAggregator({ maxDistinctFlags: this._maxCapacity * 2 });
     this.hook = new MetricsHook(this._aggregator, {
       onRecord: () => this._maybeCapacityFlush(),
     });
@@ -95,7 +94,7 @@ export class WebEvaluationMetricsHook {
   }
 
   private _maybeCapacityFlush(): void {
-    if (this._aggregator.bucketCount() >= this._maxCapacity) {
+    if (this._aggregator.flagCount() >= this._maxCapacity) {
       this.flush();
     }
   }
@@ -116,7 +115,8 @@ export class WebEvaluationMetricsHook {
       keepalive: true,
     })
       .then((res) => {
-        if (!res.ok && res.status >= 500 && attempt < MAX_RETRY_ATTEMPTS) {
+        // a 400 rejects the payload itself, so a retry would fail identically
+        if (!res.ok && res.status !== 400 && attempt < MAX_RETRY_ATTEMPTS) {
           this._scheduleRetry(payload, attempt);
         }
       })

@@ -12,8 +12,8 @@ describe('MetricsAggregator', () => {
     expect(batch.evaluations.get('flag-a')?.length).toBe(1);
   });
 
-  it('drops evaluations until a config version is set when gating', () => {
-    const agg = new MetricsAggregator({ gateOnVersion: true });
+  it('drops evaluations until a config version is set', () => {
+    const agg = new MetricsAggregator();
     agg.record('flag-a', 'on', 'TARGETING_MATCH', '', 1_700_000_000);
     expect(agg.flagCount()).toBe(0);
     agg.setVersion('v1');
@@ -22,7 +22,7 @@ describe('MetricsAggregator', () => {
   });
 
   it('keys evaluations by flag version regardless of the set version', () => {
-    const agg = new MetricsAggregator({ gateOnVersion: true });
+    const agg = new MetricsAggregator();
     agg.setVersion('1741780900');
     agg.record('flag-a', 'on', 'STATIC', '', 1_700_000_000, '1741780800');
     agg.record('flag-a', 'on', 'STATIC', '', 1_700_000_000, '1741780900');
@@ -44,7 +44,8 @@ describe('MetricsAggregator', () => {
   });
 
   it('enforces maxDistinctFlags hard cap', () => {
-    const agg = new MetricsAggregator({ gateOnVersion: false, maxDistinctFlags: 1 });
+    const agg = new MetricsAggregator({ maxDistinctFlags: 1 });
+    agg.setVersion('v1');
     agg.record('flag-a', 'on', 'STATIC', '', 1_700_000_000);
     agg.record('flag-b', 'off', 'STATIC', '', 1_700_000_000);
     expect(agg.flagCount()).toBe(1);
@@ -55,18 +56,5 @@ describe('MetricsAggregator', () => {
     agg.setVersion('v1');
     agg.setVersion(null);
     expect(agg.getVersion()).toBe('');
-  });
-
-  it('tracks bucket count incrementally and resets on drain', () => {
-    const agg = new MetricsAggregator();
-    agg.record('flag-a', 'on', 'STATIC', '', 1_700_000_000);
-    agg.record('flag-a', 'off', 'DEFAULT', '', 1_700_000_000);
-    expect(agg.bucketCount()).toBe(2);
-
-    agg.record('flag-a', 'on', 'STATIC', '', 1_700_000_000);
-    expect(agg.bucketCount()).toBe(2);
-
-    agg.drain();
-    expect(agg.bucketCount()).toBe(0);
   });
 });

@@ -12,8 +12,6 @@ function bucketKey(key: EvaluationMetricKey): string {
 }
 
 export interface MetricsAggregatorOptions {
-  /** When true, drops evaluations until a config version is set. */
-  gateOnVersion?: boolean;
   /** Hard cap on distinct flag keys; new flags are dropped once reached. */
   maxDistinctFlags?: number;
 }
@@ -32,12 +30,9 @@ export interface DrainedBatch {
 export class MetricsAggregator {
   private _evaluations = new Map<string, Map<string, { key: EvaluationMetricKey; count: number }>>();
   private _version = '';
-  private _bucketCount = 0;
-  private readonly _gateOnVersion: boolean;
   private readonly _maxDistinctFlags: number | undefined;
 
   constructor(options: MetricsAggregatorOptions = {}) {
-    this._gateOnVersion = options.gateOnVersion ?? false;
     this._maxDistinctFlags = options.maxDistinctFlags;
   }
 
@@ -49,7 +44,8 @@ export class MetricsAggregator {
     timestampSec: number,
     evaluationVersion: string | null = null,
   ): void {
-    if (this._gateOnVersion && !this._version) {
+    // dropped until a config version is set
+    if (!this._version) {
       return;
     }
 
@@ -73,7 +69,6 @@ export class MetricsAggregator {
     const existing = flagEntry.get(innerKey);
     if (existing == null) {
       flagEntry.set(innerKey, { key: metricKey, count: 1 });
-      this._bucketCount++;
     } else {
       existing.count++;
     }
@@ -92,15 +87,9 @@ export class MetricsAggregator {
     return this._evaluations.size;
   }
 
-  /** Total distinct metric buckets across all flags (web capacity threshold). */
-  bucketCount(): number {
-    return this._bucketCount;
-  }
-
   drain(): DrainedBatch {
     const previous = this._evaluations;
     this._evaluations = new Map();
-    this._bucketCount = 0;
     const drainedVersion = this._version;
 
     const evaluations = new Map<string, DrainedBucket[]>();

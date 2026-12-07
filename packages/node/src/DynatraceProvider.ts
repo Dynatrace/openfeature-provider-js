@@ -73,10 +73,9 @@ export class DynatraceProvider implements Provider {
       undefined,
       this._logger,
     );
-    this._metricsAggregator = new MetricsAggregator({
-      gateOnVersion: true,
-      maxDistinctFlags: DEFAULT_METRICS_HARD_CAP_DISTINCT_FLAGS,
-    });
+    this._metricsAggregator = new MetricsAggregator({ maxDistinctFlags: DEFAULT_METRICS_HARD_CAP_DISTINCT_FLAGS });
+    // non-positive intervals fall back to the default, matching the sibling providers
+    const flushIntervalMs = options?.metricsFlushIntervalMs;
     this._metricsFlusher =
       internals?.metricsFlusher ??
       new ServerMetricsFlusher({
@@ -84,6 +83,7 @@ export class DynatraceProvider implements Provider {
         sdkKey: this._options.sdkKey,
         metricsUrl: this._options.metricsUrl,
         softCapDistinctFlags: DEFAULT_METRICS_SOFT_CAP_DISTINCT_FLAGS,
+        flushIntervalMs: flushIntervalMs !== undefined && flushIntervalMs > 0 ? flushIntervalMs : undefined,
         sdkVersion: PACKAGE_VERSION,
         providerName: this.metadata.name,
         fetch: internals?.metricsFetch ?? internals?.fetch,

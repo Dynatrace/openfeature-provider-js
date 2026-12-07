@@ -39,12 +39,6 @@ export interface DynatraceProviderOptions {
    * @default 30_000
    */
   flushIntervalMs?: number;
-  /**
-   * Maximum number of distinct aggregate-map entries before a capacity flush is
-   * triggered.
-   * @default 5_000
-   */
-  maxCapacity?: number;
 }
 
 function buildApiOrigin(geo: string): string {
@@ -79,7 +73,7 @@ export class DynatraceProvider implements Provider {
    * @param options Optional configuration overrides.
    */
   constructor(sdkKey: string, options?: DynatraceProviderOptions) {
-    const { apiOrigin, pollInterval = -1, flushIntervalMs, maxCapacity } = options ?? {};
+    const { apiOrigin, pollInterval = -1, flushIntervalMs } = options ?? {};
     const { geo, key } = parseSdkKey(sdkKey, 'web');
     const effectiveApiOrigin = apiOrigin ?? buildApiOrigin(geo);
     const effectiveMetricsUrl =
@@ -97,7 +91,6 @@ export class DynatraceProvider implements Provider {
       authHeader: `Bearer ${key}`,
       metricsUrl: effectiveMetricsUrl,
       flushIntervalMs,
-      maxCapacity,
       sdkVersion: PACKAGE_VERSION,
       providerName: this.metadata.name,
     });
