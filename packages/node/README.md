@@ -46,7 +46,7 @@ const provider = new DynatraceProvider(sdkKey, {
 | ------------------------ | --------- | -------------------- | -------------------------------------------------------------------- |
 | `configOrigin`           | `string`  | derived from SDK key | Override the flag configuration origin.                              |
 | `metricsOrigin`          | `string`  | derived from SDK key | Override the evaluation metrics ingest origin.                       |
-| `metricsFlushIntervalMs` | `number`  | `30_000`             | How often (ms) evaluation metrics are sent.                          |
+| `metricsFlushIntervalMs` | `number`  | `30_000`             | How often (ms) metrics are sent; 5_000 to 300_000, else the default. |
 | `logger`                 | `Logger`  | console (warn/error) | Receives provider diagnostics. The default drops `info` and `debug`. |
 | `disableSse`             | `boolean` | `false`              | Opt out of streamed change notifications and rely on polling alone.  |
 

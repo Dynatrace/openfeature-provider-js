@@ -471,36 +471,15 @@ describe('WebEvaluationMetricsHook', () => {
   // ── Periodic flush ─────────────────────────────────────────────────────────
 
   describe('periodic flush', () => {
-    it('clamps flushIntervalMs values between 0 and 999 to 1000ms', () => {
-      const hook = makeHook({ flushIntervalMs: 50 });
+    it('falls back to the default interval when flushIntervalMs is out of bounds', () => {
+      const hook = makeHook({ flushIntervalMs: 1_000 });
       fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'on', reason: 'STATIC' }));
 
-      vi.advanceTimersByTime(999);
+      vi.advanceTimersByTime(29_999);
       expect(globalThis.fetch).not.toHaveBeenCalled();
 
       vi.advanceTimersByTime(1);
       expect(globalThis.fetch).toHaveBeenCalledOnce();
-      hook.destroy();
-    });
-
-    it('clamps flushIntervalMs of 0 to 1000ms', () => {
-      const hook = makeHook({ flushIntervalMs: 0 });
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'on', reason: 'STATIC' }));
-
-      vi.advanceTimersByTime(999);
-      expect(globalThis.fetch).not.toHaveBeenCalled();
-
-      vi.advanceTimersByTime(1);
-      expect(globalThis.fetch).toHaveBeenCalledOnce();
-      hook.destroy();
-    });
-
-    it('does not start periodic flush when flushIntervalMs is negative', () => {
-      const hook = makeHook({ flushIntervalMs: -1 });
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'on', reason: 'STATIC' }));
-
-      vi.advanceTimersByTime(60_000);
-      expect(globalThis.fetch).not.toHaveBeenCalled();
       hook.destroy();
     });
 

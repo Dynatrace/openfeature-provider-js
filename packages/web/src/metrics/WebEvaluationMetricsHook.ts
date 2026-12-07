@@ -1,9 +1,8 @@
 import { MetricsAggregator } from '../../../shared/src/metrics/aggregator.js';
 import { MetricsHook } from '../../../shared/src/metrics/MetricsHook.js';
 import { buildPayload, type FlushPayload } from '../../../shared/src/metrics/payload.js';
+import { resolveFlushIntervalMs } from '../../../shared/src/metrics/flushInterval.js';
 
-const DEFAULT_FLUSH_INTERVAL_MS = 30_000;
-const MIN_FLUSH_INTERVAL_MS = 1_000;
 const DEFAULT_MAX_CAPACITY = 1_000;
 
 const MAX_RETRY_ATTEMPTS = 3;
@@ -38,8 +37,7 @@ export class WebEvaluationMetricsHook {
   constructor(options: WebEvaluationMetricsHookOptions) {
     this.metricsUrl = options.metricsUrl;
     this._authHeader = options.authHeader;
-    const intervalMs = options.flushIntervalMs ?? DEFAULT_FLUSH_INTERVAL_MS;
-    this._flushIntervalMs = intervalMs < 0 ? intervalMs : Math.max(intervalMs, MIN_FLUSH_INTERVAL_MS);
+    this._flushIntervalMs = resolveFlushIntervalMs(options.flushIntervalMs);
     this._maxCapacity = options.maxCapacity ?? DEFAULT_MAX_CAPACITY;
     this._sdkVersion = options.sdkVersion;
     this._providerName = options.providerName;
@@ -133,7 +131,7 @@ export class WebEvaluationMetricsHook {
   }
 
   private _startPeriodicFlush(): void {
-    if (typeof setInterval === 'undefined' || this._flushIntervalMs < 0) {
+    if (typeof setInterval === 'undefined') {
       return;
     }
     this._periodicTimer = setInterval(() => this.flush(), this._flushIntervalMs);
