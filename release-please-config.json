@@ -4,7 +4,6 @@
   "plugins": ["node-workspace"],
   "packages": {
     "packages/web": {
-      "release-as": "0.4.0",
       "release-type": "node",
       "include-component-in-tag": true,
       "versioning": "default",
@@ -13,7 +12,6 @@
       "extra-files": ["src/version.ts"]
     },
     "packages/node": {
-      "release-as": "0.2.0",
       "release-type": "node",
       "include-component-in-tag": true,
       "versioning": "default",
