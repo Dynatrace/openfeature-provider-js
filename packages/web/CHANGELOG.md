@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/Dynatrace/openfeature-provider-js/compare/openfeature-provider-web-v0.4.0...openfeature-provider-web-v0.5.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* align metrics options and behavior across web and node ([#73](https://github.com/Dynatrace/openfeature-provider-js/issues/73))
+
+### ✨ New Features
+
+* align metrics options and behavior across web and node ([#73](https://github.com/Dynatrace/openfeature-provider-js/issues/73)) ([f9cd8b4](https://github.com/Dynatrace/openfeature-provider-js/commit/f9cd8b48a8607b349965027546423775c80943cd))
+
 ## [0.4.0](https://github.com/Dynatrace/openfeature-provider-js/compare/openfeature-provider-web-v0.3.0-alpha...openfeature-provider-web-v0.4.0) (2026-12-03)
 
 
