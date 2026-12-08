@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { MetricsAggregator } from '../../../shared/src/metrics/aggregator.js';
-import { FAILED_CAPACITY_RETRY_COOLDOWN_MS, MAX_SEALED_BATCHES, ServerMetricsFlusher } from './ServerMetricsFlusher.js';
+import {
+  FAILED_CAPACITY_RETRY_COOLDOWN_MS,
+  MAX_SEALED_BATCHES,
+  METRICS_HTTP_TIMEOUT_MS,
+  ServerMetricsFlusher,
+} from './ServerMetricsFlusher.js';
 import { VALID_SERVER_KEY } from '../testFixtures.js';
 
 const FLUSH_OPTS = {
@@ -251,5 +256,32 @@ describe('ServerMetricsFlusher', () => {
     expect(fetch).toHaveBeenCalledTimes(MAX_SEALED_BATCHES);
 
     await flusher.shutdown();
+  });
+
+  it('does not queue periodic flushes faster than they finish', async () => {
+    vi.useFakeTimers();
+    try {
+      const flushIntervalMs = 5_000;
+      // every post times out, so the batch is kept and each flush retries it
+      const fetch = vi.fn(
+        () =>
+          new Promise<Response>((_, reject) => setTimeout(() => reject(new Error('timeout')), METRICS_HTTP_TIMEOUT_MS)),
+      ) as typeof fetch;
+      const aggregator = new MetricsAggregator();
+      aggregator.setVersion('1741780800');
+      aggregator.record('flag-a', 'on', 'static', '', 1_741_780_820);
+
+      const flusher = new ServerMetricsFlusher({ aggregator, fetch, ...FLUSH_OPTS, flushIntervalMs });
+      flusher.start();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      let closed = false;
+      void flusher.shutdown().then(() => (closed = true));
+      // at most the in-flight post, one queued flush and the final flush
+      await vi.advanceTimersByTimeAsync(3 * METRICS_HTTP_TIMEOUT_MS);
+      expect(closed).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

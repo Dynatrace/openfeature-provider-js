@@ -44,6 +44,7 @@ export class ServerMetricsFlusher {
   private _started = false;
   private _shutdown = false;
   private _outOfBandFlushScheduled = false;
+  private _flushQueued = false;
   private _nextOutOfBandFlushAllowedMs = 0;
   private _periodicTimer: ReturnType<typeof setInterval> | undefined;
   private _workerChain: Promise<void> = Promise.resolve();
@@ -92,7 +93,7 @@ export class ServerMetricsFlusher {
     this._sealedBatches.push(batch);
   }
 
-  /** Schedules an out-of-band flush without coalescing (config rotation, shutdown-style paths). */
+  /** Schedules an out-of-band flush (config rotation, shutdown-style paths); coalesces with one already queued. */
   triggerFlush(): void {
     if (this._shutdown) {
       return;
@@ -148,7 +149,17 @@ export class ServerMetricsFlusher {
   }
 
   private _scheduleFlushQuietly(): void {
-    this._workerChain = this._workerChain.then(() => this._flushQuietly()).catch(() => {});
+    // a queued flush drains everything, so requests during a slow post are skipped instead of piling up
+    if (this._flushQueued) {
+      return;
+    }
+    this._flushQueued = true;
+    this._workerChain = this._workerChain
+      .then(() => {
+        this._flushQueued = false;
+        return this._flushQuietly();
+      })
+      .catch(() => {});
   }
 
   private _runFlushQuietly(): Promise<void> {
