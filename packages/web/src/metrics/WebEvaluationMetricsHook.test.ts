@@ -25,15 +25,23 @@ function makeDetails(
   };
 }
 
-function makeHook(opts?: { flushIntervalMs?: number; maxCapacity?: number; metricsUrl?: string }) {
-  return new WebEvaluationMetricsHook({
+function makeHook(opts?: {
+  flushIntervalMs?: number;
+  maxCapacity?: number;
+  metricsUrl?: string;
+  configVersion?: string;
+}) {
+  const hook = new WebEvaluationMetricsHook({
     authHeader: AUTH_HEADER,
     metricsUrl: opts?.metricsUrl ?? MOCK_METRICS_URL,
     flushIntervalMs: opts?.flushIntervalMs ?? 30_000,
-    maxCapacity: opts?.maxCapacity ?? 5_000,
+    maxCapacity: opts?.maxCapacity ?? 1_000,
     sdkVersion: '0.0.0-test',
     providerName: 'dynatrace',
   });
+  // evaluations are dropped until a config version is set
+  hook.setConfigVersion(opts?.configVersion ?? '1741780800');
+  return hook;
 }
 
 function fireFinally(hook: WebEvaluationMetricsHook, details: EvaluationDetails<FlagValue>): void {
@@ -356,12 +364,13 @@ describe('WebEvaluationMetricsHook', () => {
   // ── Config version ─────────────────────────────────────────────────────────
 
   describe('configVersion', () => {
-    it('defaults to an empty string before setConfigVersion is called', () => {
-      const hook = makeHook();
+    it('drops evaluations until a config version is set', () => {
+      const hook = makeHook({ configVersion: '' });
       fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'on', reason: 'STATIC' }));
       hook.flush();
 
-      expect(lastFetchBody().configVersion).toBe('');
+      // nothing recorded, so nothing sent
+      expect(globalThis.fetch).not.toHaveBeenCalled();
     });
 
     it('stamps the batch with the configured version', () => {
@@ -462,36 +471,15 @@ describe('WebEvaluationMetricsHook', () => {
   // ── Periodic flush ─────────────────────────────────────────────────────────
 
   describe('periodic flush', () => {
-    it('clamps flushIntervalMs values between 0 and 999 to 1000ms', () => {
-      const hook = makeHook({ flushIntervalMs: 50 });
+    it('falls back to the default interval when flushIntervalMs is out of bounds', () => {
+      const hook = makeHook({ flushIntervalMs: 1_000 });
       fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'on', reason: 'STATIC' }));
 
-      vi.advanceTimersByTime(999);
+      vi.advanceTimersByTime(29_999);
       expect(globalThis.fetch).not.toHaveBeenCalled();
 
       vi.advanceTimersByTime(1);
       expect(globalThis.fetch).toHaveBeenCalledOnce();
-      hook.destroy();
-    });
-
-    it('clamps flushIntervalMs of 0 to 1000ms', () => {
-      const hook = makeHook({ flushIntervalMs: 0 });
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'on', reason: 'STATIC' }));
-
-      vi.advanceTimersByTime(999);
-      expect(globalThis.fetch).not.toHaveBeenCalled();
-
-      vi.advanceTimersByTime(1);
-      expect(globalThis.fetch).toHaveBeenCalledOnce();
-      hook.destroy();
-    });
-
-    it('does not start periodic flush when flushIntervalMs is negative', () => {
-      const hook = makeHook({ flushIntervalMs: -1 });
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'on', reason: 'STATIC' }));
-
-      vi.advanceTimersByTime(60_000);
-      expect(globalThis.fetch).not.toHaveBeenCalled();
       hook.destroy();
     });
 
@@ -531,15 +519,17 @@ describe('WebEvaluationMetricsHook', () => {
   // ── Capacity flush ─────────────────────────────────────────────────────────
 
   describe('capacity flush', () => {
-    it('flushes when the distinct-key count reaches maxCapacity', () => {
+    it('flushes when the distinct flag count reaches maxCapacity', () => {
       vi.setSystemTime(new Date('2024-01-01T00:00:00.000Z'));
       const hook = makeHook({ maxCapacity: 3 });
 
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'a', reason: 'STATIC' }));
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'b', reason: 'STATIC' }));
+      fireFinally(hook, makeDetails({ flagKey: 'f1', variant: 'a', reason: 'STATIC' }));
+      fireFinally(hook, makeDetails({ flagKey: 'f2', variant: 'a', reason: 'STATIC' }));
+      // more buckets for an existing flag don't count
+      fireFinally(hook, makeDetails({ flagKey: 'f2', variant: 'b', reason: 'STATIC' }));
       expect(globalThis.fetch).not.toHaveBeenCalled();
 
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'c', reason: 'STATIC' }));
+      fireFinally(hook, makeDetails({ flagKey: 'f3', variant: 'a', reason: 'STATIC' }));
       expect(globalThis.fetch).toHaveBeenCalledOnce();
     });
 
@@ -547,8 +537,8 @@ describe('WebEvaluationMetricsHook', () => {
       vi.setSystemTime(new Date('2024-01-01T00:00:00.000Z'));
       const hook = makeHook({ maxCapacity: 2 });
 
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'a', reason: 'STATIC' }));
-      fireFinally(hook, makeDetails({ flagKey: 'f', variant: 'b', reason: 'STATIC' }));
+      fireFinally(hook, makeDetails({ flagKey: 'f1', variant: 'a', reason: 'STATIC' }));
+      fireFinally(hook, makeDetails({ flagKey: 'f2', variant: 'a', reason: 'STATIC' }));
 
       expect(lastFetchBody().evaluations).toHaveLength(2);
     });
@@ -714,13 +704,14 @@ describe('WebEvaluationMetricsHook', () => {
       expect(returned).toBe(true);
     });
 
-    it('retries on a 500 response', async () => {
+    // any failure but a 400 is retried, matching the server providers
+    it.each([500, 429, 401])('retries on a %i response', async (status) => {
       let callCount = 0;
       vi.stubGlobal(
         'fetch',
         vi.fn(() => {
           callCount++;
-          return Promise.resolve({ ok: false, status: 500 } as Response);
+          return Promise.resolve({ ok: false, status } as Response);
         }),
       );
 
@@ -788,10 +779,10 @@ describe('WebEvaluationMetricsHook', () => {
       expect(callCount).toBeLessThanOrEqual(4);
     });
 
-    it('does not retry on a 4xx client error', async () => {
+    it('does not retry a rejected payload (400)', async () => {
       vi.stubGlobal(
         'fetch',
-        vi.fn(() => Promise.resolve({ ok: false, status: 401 } as Response)),
+        vi.fn(() => Promise.resolve({ ok: false, status: 400 } as Response)),
       );
 
       const hook = makeHook();

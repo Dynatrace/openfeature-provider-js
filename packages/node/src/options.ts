@@ -49,6 +49,8 @@ export interface DynatraceProviderOptions {
   configOrigin?: string;
   /** Override the metrics origin (scheme, host, and port; no path, query, or fragment). */
   metricsOrigin?: string;
+  /** How often (ms) evaluation metrics are sent. Defaults to 30s; non-positive values fall back to it. */
+  metricsFlushIntervalMs?: number;
   /** opt out of SSE; polling then stays at 10s instead of relaxing to 10m */
   disableSse?: boolean;
   /**
