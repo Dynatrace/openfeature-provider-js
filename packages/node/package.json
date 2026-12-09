@@ -54,7 +54,7 @@
   },
   "dependencies": {
     "@openfeature/flagd-core": "^5.0.0",
-    "eventsource": "^5.1.5"
+    "eventsource": "^5.1.7"
   },
   "peerDependencies": {
     "@openfeature/server-sdk": "^1.17.0"
