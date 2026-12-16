@@ -48,7 +48,7 @@
     "rollup": "^4.71.0",
     "rollup-plugin-dts": "^6.5.1",
     "shx": "^0.4.0",
-    "testcontainers": "^12.2.2",
+    "testcontainers": "^12.2.3",
     "tsx": "^4.23.16",
     "typescript": "^5.4.0",
     "vitest": "^5.1.2"
