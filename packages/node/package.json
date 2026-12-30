@@ -53,8 +53,8 @@
     "typecheck:e2e": "tsc -p tsconfig.e2e.json"
   },
   "dependencies": {
-    "@openfeature/flagd-core": "^5.0.0",
-    "eventsource": "^5.1.7"
+    "@openfeature/flagd-core": "^5.1.0",
+    "eventsource": "^5.1.8"
   },
   "peerDependencies": {
     "@openfeature/server-sdk": "^1.17.0"
